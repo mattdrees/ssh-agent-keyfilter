@@ -31,12 +31,25 @@ func (s *stringSlice) String() string     { return strings.Join(*s, ",") }
 func (s *stringSlice) Set(v string) error { *s = append(*s, v); return nil }
 
 // parseMode parses octal permission bits, tolerating a leading "0o" or "0".
+// The setuid/setgid/sticky bits (0o4000/0o2000/0o1000) are mapped to their
+// os.FileMode equivalents, which os.Chmod represents as high bits rather than
+// as the raw octal value.
 func parseMode(s string) (os.FileMode, error) {
 	v, err := strconv.ParseUint(strings.TrimPrefix(s, "0o"), 8, 32)
 	if err != nil {
 		return 0, err
 	}
-	return os.FileMode(v), nil
+	mode := os.FileMode(v & 0o777)
+	if v&0o4000 != 0 {
+		mode |= os.ModeSetuid
+	}
+	if v&0o2000 != 0 {
+		mode |= os.ModeSetgid
+	}
+	if v&0o1000 != 0 {
+		mode |= os.ModeSticky
+	}
+	return mode, nil
 }
 
 func main() {
