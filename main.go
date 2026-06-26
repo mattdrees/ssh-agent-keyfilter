@@ -95,14 +95,16 @@ func main() {
 			if err := os.MkdirAll(dir, dirMode); err != nil {
 				log.Fatalf("ssh-agent-keyfilter: create dir %s: %v", dir, err)
 			}
-			// MkdirAll honours umask, so set the requested perms explicitly.
-			if err := os.Chmod(dir, dirMode); err != nil {
-				log.Fatalf("ssh-agent-keyfilter: chmod dir %s: %v", dir, err)
-			}
+			// chgrp before the final chmod: chown(2) clears the setuid/setgid
+			// bits, so chmod must come last for e.g. -dir-mode 02750 to stick.
 			if *group != "" {
 				if err := chgrp(dir, *group); err != nil {
 					log.Fatalf("ssh-agent-keyfilter: chgrp dir %s: %v", dir, err)
 				}
+			}
+			// MkdirAll honours umask, so set the requested perms explicitly.
+			if err := os.Chmod(dir, dirMode); err != nil {
+				log.Fatalf("ssh-agent-keyfilter: chmod dir %s: %v", dir, err)
 			}
 		} else if err != nil {
 			log.Fatalf("ssh-agent-keyfilter: stat dir %s: %v", dir, err)
@@ -115,13 +117,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("ssh-agent-keyfilter: listen %s: %v", *listen, err)
 	}
-	if err := os.Chmod(*listen, mode); err != nil {
-		log.Fatalf("ssh-agent-keyfilter: chmod %s: %v", *listen, err)
-	}
 	if *group != "" {
 		if err := chgrp(*listen, *group); err != nil {
 			log.Fatalf("ssh-agent-keyfilter: chgrp %s: %v", *listen, err)
 		}
+	}
+	// chmod after chgrp: chown(2) clears the setuid/setgid bits.
+	if err := os.Chmod(*listen, mode); err != nil {
+		log.Fatalf("ssh-agent-keyfilter: chmod %s: %v", *listen, err)
 	}
 
 	cleanup := func() {
