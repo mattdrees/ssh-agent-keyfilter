@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # Go module dependencies (also bumps the `go`/`toolchain` directive in go.mod,
+  # which CI tracks via go-version-file).
+  - package-ecosystem: gomod
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      go-dependencies:
+        patterns: ["*"]
+
+  # Keep the GitHub Actions used in workflows up to date.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

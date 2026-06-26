@@ -1,0 +1,4 @@
+/ssh-agent-keyfilter
+*.test
+*.out
+.DS_Store

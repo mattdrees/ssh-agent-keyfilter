@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- User LaunchAgent template. Copy to ~/Library/LaunchAgents/, edit the paths
+     and fingerprint, then:
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.local.ssh-agent-keyfilter.plist
+     Run as a user agent (NOT a system daemon): Secretive's upstream socket only
+     exists while you are logged in. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.local.ssh-agent-keyfilter</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/ssh-agent-keyfilter</string>
+    <string>-upstream</string>
+    <string>/Users/YOUR_USERNAME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh</string>
+    <string>-listen</string>
+    <string>/Users/Shared/secretive-agent/agent.sock</string>
+    <string>-allow</string>
+    <string>SHA256:REPLACE_WITH_KEY_FINGERPRINT</string>
+    <string>-group</string>
+    <string>developers</string>
+    <string>-mode</string>
+    <string>0660</string>
+    <string>-dir-mode</string>
+    <string>02750</string>
+    <string>-verbose</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/YOUR_USERNAME/Library/Logs/ssh-agent-keyfilter.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/YOUR_USERNAME/Library/Logs/ssh-agent-keyfilter.log</string>
+</dict>
+</plist>
