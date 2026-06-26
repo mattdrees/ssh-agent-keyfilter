@@ -74,19 +74,25 @@ func main() {
 	}
 	allow := makeAllow(allowRules)
 
+	// Create the parent dir with the requested perms/group only if it does not
+	// already exist. A pre-existing dir is left untouched — we won't chmod a
+	// directory (e.g. /tmp, /Users/Shared) that we don't own.
 	if dir := filepath.Dir(*listen); dir != "." && dir != "/" {
-		if err := os.MkdirAll(dir, dirMode); err != nil {
-			log.Fatalf("ssh-agent-keyfilter: create dir %s: %v", dir, err)
-		}
-		// MkdirAll honours umask and leaves existing dirs untouched, so set the
-		// requested perms and group explicitly.
-		if err := os.Chmod(dir, dirMode); err != nil {
-			log.Fatalf("ssh-agent-keyfilter: chmod dir %s: %v", dir, err)
-		}
-		if *group != "" {
-			if err := chgrp(dir, *group); err != nil {
-				log.Fatalf("ssh-agent-keyfilter: chgrp dir %s: %v", dir, err)
+		if _, err := os.Stat(dir); os.IsNotExist(err) {
+			if err := os.MkdirAll(dir, dirMode); err != nil {
+				log.Fatalf("ssh-agent-keyfilter: create dir %s: %v", dir, err)
 			}
+			// MkdirAll honours umask, so set the requested perms explicitly.
+			if err := os.Chmod(dir, dirMode); err != nil {
+				log.Fatalf("ssh-agent-keyfilter: chmod dir %s: %v", dir, err)
+			}
+			if *group != "" {
+				if err := chgrp(dir, *group); err != nil {
+					log.Fatalf("ssh-agent-keyfilter: chgrp dir %s: %v", dir, err)
+				}
+			}
+		} else if err != nil {
+			log.Fatalf("ssh-agent-keyfilter: stat dir %s: %v", dir, err)
 		}
 	}
 
